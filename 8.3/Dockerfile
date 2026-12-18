@@ -1,4 +1,4 @@
-FROM php:8.3.37-fpm-alpine3.24
+FROM php:8.3.38-fpm-alpine3.24
 
 ENV PHPIZE_DEPS \
         g++ \
