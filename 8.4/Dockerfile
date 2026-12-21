@@ -92,6 +92,7 @@ RUN if [ "$DB_TYPE" = "pgsql" ]; then \
 COPY config/supervisord.conf /etc/supervisord.conf
 COPY ./supervisord.d /etc/supervisord.d
 COPY ./optional/octane /opt/octane
+COPY config/nginx.sh /opt/nginx/nginx.sh
 
 # 清理預設內容
 RUN rm -rf /var/cache/apk/* \

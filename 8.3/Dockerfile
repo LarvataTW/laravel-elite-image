@@ -73,6 +73,7 @@ COPY config/supervisord.conf /etc/supervisord.conf
 
 COPY ./supervisord.d /etc/supervisord.d
 COPY ./optional/octane /opt/octane
+COPY config/nginx.sh /opt/nginx/nginx.sh
 
 WORKDIR /var/www
 

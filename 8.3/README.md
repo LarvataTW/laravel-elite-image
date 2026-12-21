@@ -136,6 +136,35 @@ supervisord -c /etc/supervisord.conf
 supervisorctl start laravel-worker:*
 ```
 
+### 環境變數
+
+以下變數未設定時，行為與舊版相同；需要調整時再設定。
+
+|變數|未設定時|說明|
+|---|---|---|
+|`NGINX_WORKER_PROCESSES`|沿用 nginx.conf（`auto`）|nginx worker 數量，`auto` 或正整數，其他值 nginx 不會啟動|
+|`NGINX_IPV6`|開啟|設為 `false`、`0` 或 `off` 時移除 nginx 的 IPv6 listen，節點未開 IPv6 時使用|
+|`OCTANE_WORKERS`|沿用專案 `config/octane.php`（預設 `auto`）|Octane worker 數量，對應 `octane:start --workers`|
+|`OCTANE_TASK_WORKERS`|沿用專案 `config/octane.php`（預設 `auto`）|Octane task worker 數量，對應 `octane:start --task-workers`|
+
+* 必須設在 container 的環境變數（k8s `env`／ConfigMap、docker-compose `environment`），Laravel 專案的 `.env` 不會被 nginx 與啟動腳本讀取
+* `auto` 依 container 看得到的 CPU 數決定數量。nginx 不看 k8s 的 CPU limit，Pod 未設 CPU limit 時 Octane 也一樣，兩者都會依 node 的核心數開 worker，**k8s 部署請一定要設定 worker 數量**。建議值：nginx 1～2；Octane workers 為 CPU limit 的 1～2 倍，並確認 worker 數 × 單一 worker 記憶體不超過 memory limit
+* 這些變數由 image 內建的 nginx、Octane 啟動腳本讀取，若專案自行覆寫 `/etc/supervisord.d/laravel-nginx.conf` 或 Octane 腳本則不會生效
+
+k8s 範例：
+
+```yaml
+env:
+  - name: NGINX_WORKER_PROCESSES
+    value: "2"
+  - name: NGINX_IPV6
+    value: "false"
+  - name: OCTANE_WORKERS
+    value: "4"
+  - name: OCTANE_TASK_WORKERS
+    value: "2"
+```
+
 ### Supervisor 腳本
 
 |腳本|說明|
