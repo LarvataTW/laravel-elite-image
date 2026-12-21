@@ -151,12 +151,13 @@ supervisorctl start laravel-worker:*
 |變數|未設定時|說明|
 |---|---|---|
 |`NGINX_WORKER_PROCESSES`|沿用 nginx.conf（`auto`）|nginx worker 數量，`auto` 或正整數，其他值 nginx 不會啟動|
-|`NGINX_IPV6`|開啟|設為 `false`、`0` 或 `off` 時移除 nginx 的 IPv6 listen，節點未開 IPv6 時使用|
-|`OCTANE_WORKERS`|沿用專案 `config/octane.php`（預設 `auto`）|Octane worker 數量，對應 `octane:start --workers`|
+|`NGINX_IPV6`|開啟|設為 `false`、`0` 或 `off`（不分大小寫）時移除 `/etc/nginx/nginx.conf` 中的 IPv6 listen，節點未開 IPv6 時使用；`conf.d` 等其他檔案需自行處理|
+|`OCTANE_WORKERS`|沿用專案 `config/octane.php`（預設 `auto`）|Octane worker 數量，對應 `octane:start --workers`；專案 `config/octane.php` 若設定 `swoole.options.worker_num` 會以該設定為準|
 |`OCTANE_TASK_WORKERS`|沿用專案 `config/octane.php`（預設 `auto`）|Octane task worker 數量，對應 `octane:start --task-workers`|
 
 * 必須設在 container 的環境變數（k8s `env`／ConfigMap、docker-compose `environment`），Laravel 專案的 `.env` 不會被 nginx 與啟動腳本讀取
-* `auto` 依 container 看得到的 CPU 數決定數量。nginx 不看 k8s 的 CPU limit，Pod 未設 CPU limit 時 Octane 也一樣，兩者都會依 node 的核心數開 worker，**k8s 部署請一定要設定 worker 數量**。建議值：nginx 1～2；Octane workers 為 CPU limit 的 1～2 倍，並確認 worker 數 × 單一 worker 記憶體不超過 memory limit
+* `auto` 依 container 看得到的 CPU 數決定數量。nginx 與 Octane（Swoole）的 `auto` 都不看 k8s 的 CPU limit，會依 node 的核心數開 worker，**k8s 部署請一定要設定 worker 數量**。建議值：nginx 1～2；Octane workers 為 CPU limit 的 1～2 倍，並確認 worker 數 × 單一 worker 記憶體不超過 memory limit
+* 設定 nginx 相關變數時，啟動腳本會改寫 `/etc/nginx/nginx.conf`，該檔必須可寫入；使用 `readOnlyRootFilesystem` 或以 ConfigMap 掛載 nginx.conf 時，請直接修改自己的 nginx.conf
 * 這些變數由 image 內建的 nginx、Octane 啟動腳本讀取，若專案自行覆寫 `/etc/supervisord.d/laravel-nginx.conf` 或 Octane 腳本則不會生效
 
 k8s 範例：
