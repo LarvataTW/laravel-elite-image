@@ -18,7 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 執行時架構
 
-Image `CMD` 是 `envoy run production`。下游專案的 `Envoy.blade.php`（範本在 `setup/`）定義 `production` / `local` task：先 `supervisord -c /etc/supervisord.conf`，再 `supervisorctl start <program>:*` 逐一啟動 php-fpm、octane（或 octane-dev）、nginx、schedule、worker，最後 `tail -f /dev/null` 保持前景。新增 process = 在 `supervisord.d/` 加 conf，並在 Envoy task 中 start 它。
+Image `ENTRYPOINT` 是 `/sbin/tini -- docker-php-entrypoint`（8.3、8.4、8.5；tini 為 PID 1，回收被過繼的子行程，`STOPSIGNAL` 為 `SIGTERM`），`CMD` 是 `envoy run production`。下游專案的 `Envoy.blade.php`（範本在 `setup/`）定義 `production` / `local` task：先 `supervisord -c /etc/supervisord.conf`，再 `supervisorctl start <program>:*` 逐一啟動 php-fpm、octane（或 octane-dev）、nginx、schedule、worker，最後 `tail -f /dev/null` 保持前景。新增 process = 在 `supervisord.d/` 加 conf，並在 Envoy task 中 start 它。
 
 ## mysql / pgsql 雙變體（8.4 起）
 

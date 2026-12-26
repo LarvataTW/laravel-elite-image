@@ -23,6 +23,7 @@ RUN apk add --no-cache \
         vim \
         bash \
         supervisor \
+        tini \
         nginx \
         libmcrypt \
         libpng \
@@ -76,5 +77,11 @@ COPY ./optional/octane /opt/octane
 COPY config/nginx.sh /opt/nginx/nginx.sh
 
 WORKDIR /var/www
+
+# tini 作為 PID 1：回收被過繼的子行程（例如 Laravel 排程 runInBackground() 的背景工作），避免殭屍行程累積。
+# 下游專案若自行設定 ENTRYPOINT，必須一併重寫 CMD（Docker 會清空繼承自 base image 的 CMD）。
+ENTRYPOINT ["/sbin/tini", "--", "docker-php-entrypoint"]
+# php-fpm base image 的 STOPSIGNAL 是 SIGQUIT，經 tini 轉送給 Envoy 會造成 core dump，改為 SIGTERM。
+STOPSIGNAL SIGTERM
 
 CMD [ "envoy", "run", "production"]

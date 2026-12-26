@@ -56,6 +56,7 @@ ARG DB_TYPE=mysql
 # 安裝基本工具（無需 build 工具）
 RUN apk add --no-cache \
                 supervisor \
+                tini \
                 nginx \
                 libpng \
                 libwebp \
@@ -101,5 +102,11 @@ RUN rm -rf /var/cache/apk/* \
 
 
 WORKDIR /var/www
+
+# tini 作為 PID 1：回收被過繼的子行程（例如 Laravel 排程 runInBackground() 的背景工作），避免殭屍行程累積。
+# 下游專案若自行設定 ENTRYPOINT，必須一併重寫 CMD（Docker 會清空繼承自 base image 的 CMD）。
+ENTRYPOINT ["/sbin/tini", "--", "docker-php-entrypoint"]
+# php-fpm base image 的 STOPSIGNAL 是 SIGQUIT，經 tini 轉送給 Envoy 會造成 core dump，改為 SIGTERM。
+STOPSIGNAL SIGTERM
 
 CMD ["envoy", "run", "production"]

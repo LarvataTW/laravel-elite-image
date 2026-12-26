@@ -185,11 +185,19 @@ env:
 |laravel-schedule|Laravel 排程|
 |laravel-worker|Laravel 佇列處理|
 
+### 容器啟動與停止（tini）
+
+image 的 `ENTRYPOINT` 是 `/sbin/tini -- docker-php-entrypoint`，`CMD` 是 `envoy run production`。tini 作為 PID 1，負責回收被過繼的子行程（例如排程 `runInBackground()` 的背景工作），避免殭屍行程在容器內累積。
+
+- 下游 Dockerfile 若自行設定 `ENTRYPOINT`，Docker 會清空繼承的 `CMD`，必須一併重寫 `CMD ["envoy", "run", "production"]`；新的 `ENTRYPOINT` 也要保留 tini，否則殭屍行程會再度累積。
+- 停止訊號為 `SIGTERM`。容器收到停止訊號後會立即結束，不再等到寬限期滿才被強制終止。需要排空連線或等待佇列工作完成時，請在部署端設定 preStop 等待。
+
 ### 已安裝工具
 
 |套件|說明|
 |---|---|
 |supervisor|進程管理工具|
+|tini|容器 init（PID 1），轉送訊號並回收殭屍行程|
 |curl|Http命令列工具|
 |vim|文件編輯工具|
 |tar|檔案壓縮工具|
